@@ -2,6 +2,10 @@
 
 Turn a `.java` file, a Java project ZIP or a web project into an Android APK, **right on your phone**.
 
+## Trademark and attribution
+
+Created by Claude. Designed by ChatGPT. Owner and credited author: **Shan Yamiguchi**.
+
 <img src="docs/images/phone.jpg" alt="Java2APK on a phone" width="320">
 
 ## Download
