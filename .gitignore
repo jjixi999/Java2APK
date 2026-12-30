@@ -10,4 +10,7 @@ swing-pack/toolkit.jar
 swing-pack/demo.jar
 swing-pack/native/out/
 swing-pack/toolkit/build/
+desktop/build/
+desktop/lib/
+desktop/dist/
 swing-pack/swing.zip

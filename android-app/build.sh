@@ -5,11 +5,20 @@
 # Usage: KEYSTORE=my.p12 KEYSTORE_PASSWORD=... ./build.sh
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-jar=/usr/lib/android-sdk/platforms/android-23/android.jar
-libs="$here/libs/ecj-3.26.jar /usr/share/java/apksig.jar /usr/share/java/com.android.dx-10.0.0.jar /usr/share/java/asm.jar /usr/share/java/asm-tree.jar"
+jar="${JAVA2APK_ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}"
+apksig="${JAVA2APK_APKSIG_JAR:-/usr/share/java/apksig.jar}"
+dx="${JAVA2APK_DX_JAR:-/usr/share/java/com.android.dx-10.0.0.jar}"
+asm="${JAVA2APK_ASM_JAR:-/usr/share/java/asm.jar}"
+asm_tree="${JAVA2APK_ASM_TREE_JAR:-/usr/share/java/asm-tree.jar}"
+xz="${JAVA2APK_XZ_JAR:-/usr/share/java/xz.jar}"
+libs="$here/libs/ecj-3.26.jar $apksig $dx $asm $asm_tree"
 cp_libs="$(echo $libs | tr ' ' ':')"
 tmp="$(mktemp -d)"
 mkdir -p "$tmp/engine" "$tmp/gen" "$tmp/classes" "$tmp/assets" "$tmp/res_java"
+
+for file in "$jar" $libs "$xz"; do
+  [[ -f "$file" ]] || { echo "Required build file not found: $file" >&2; exit 1; }
+done
 
 javac -nowarn --release 8 -cp "$cp_libs" -d "$tmp/engine" "$here"/engine/app/java2apk/engine/*.java
 java -cp "$tmp/engine:$cp_libs" app.java2apk.engine.BuildLibs "$tmp/libs.jar" $libs
@@ -31,9 +40,9 @@ done
 cp "$here/../swing-pack/swing.zip" "$tmp/assets/"
 
 aapt package -f -m -0 arsc -0 xz -0 zip -M "$here/AndroidManifest.xml" -S "$here/res" -A "$tmp/assets" -I "$jar" -J "$tmp/gen" -F "$tmp/app.apk"
-javac -nowarn -source 8 -target 8 -bootclasspath "$jar" -cp "$tmp/engine:$cp_libs:/usr/share/java/xz.jar" -d "$tmp/classes" $(find "$here/src" "$tmp/gen" -name '*.java')
+javac -nowarn -source 8 -target 8 -bootclasspath "$jar" -cp "$tmp/engine:$cp_libs:$xz" -d "$tmp/classes" $(find "$here/src" "$tmp/gen" -name '*.java')
 rm "$tmp/engine/app/java2apk/engine/BuildLibs.class"
-unzip -qo /usr/share/java/xz.jar -x "META-INF/*" -d "$tmp/classes"
+unzip -qo "$xz" -x "META-INF/*" -d "$tmp/classes"
 dalvik-exchange --dex --min-sdk-version=26 --output="$tmp/classes.dex" "$tmp/libs.jar" "$tmp/engine" "$tmp/classes"
 
 # the compiler loads its parser tables and messages as Java resources

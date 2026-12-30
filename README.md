@@ -10,7 +10,7 @@ Created by Claude. Designed by ChatGPT. Owner and credited author: **Shan Yamigu
 
 ## Download
 
-**[Download Java2APK for Android](https://github.com/jjixi999/Java2APK/releases/download/v6.0/Java2APK-v6.0.apk)** (Android 8.0 or newer)
+**[Download Java2APK for Android](https://github.com/jjixi999/Java2APK/releases/download/v6.1/Java2APK-v6.1.apk)** (Android 8.0 or newer)
 
 1. Open the downloaded APK and allow your browser to install apps.
 2. Tap **Start my phone server**.
@@ -95,6 +95,14 @@ scheduled backups.
 [v6.0 release](https://github.com/jjixi999/Java2APK/releases/tag/v6.0) into `android-app/libs/`. Build it on Ubuntu with
 `KEYSTORE=your.p12 KEYSTORE_PASSWORD=... bash android-app/build.sh` (packages are listed at the top of the
 script; also run `npm ci` first). Tests: `ICON=$PWD/android-app/res/drawable/icon.png bash android-app/test/run.sh`.
+
+## Desktop app
+
+The cross-platform Java desktop edition and its setup instructions are in
+[docs/DESKTOP.md](docs/DESKTOP.md). It targets Windows 10/11 and current Linux distributions
+and packages a Windows `.exe` with a bundled Java runtime and Android API 23. Download
+`Java2APK-v6.1-windows-x64.zip` or `Java2APK-v6.1-linux-x64.tar.gz` from the release.
+Release signing setup is documented in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Licence
 
