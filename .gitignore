@@ -1,0 +1,13 @@
+node_modules/
+storage/
+.env
+*.p12
+*.jks
+*.apk
+!releases/*.apk
+*.idsig
+swing-pack/toolkit.jar
+swing-pack/demo.jar
+swing-pack/native/out/
+swing-pack/toolkit/build/
+swing-pack/swing.zip

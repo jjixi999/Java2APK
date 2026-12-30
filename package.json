@@ -1,0 +1,31 @@
+{
+  "name": "java2apk",
+  "version": "2.0.0",
+  "description": "",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning backend/server.js",
+    "worker": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning worker/build-worker.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/*.test.js\"",
+    "owner-password": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/set-owner-password.js",
+    "test:ui": "node tests/ui.e2e.js",
+    "backup": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/backup.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "bullmq": "^6.9.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "google-auth-library": "^11.4.1",
+    "helmet": "^9.0.0",
+    "ioredis": "^6.2.0",
+    "lucide-static": "^1.96.0",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
+}

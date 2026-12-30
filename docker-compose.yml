@@ -1,0 +1,67 @@
+# Copy .env.example to .env and fill it in first. See docs/DEPLOYMENT.md. NOT YET TESTED as a whole.
+# The database is SQLite, stored with the files in DATA_DIR, so there is no separate database service.
+x-app: &app
+  image: java2apk-app
+  build: { context: ., dockerfile: deploy/Dockerfile.app }
+  restart: unless-stopped
+  user: "1000:1000"
+  environment: &env
+    NODE_ENV: production
+    APP_ORIGIN: https://${DOMAIN:?set DOMAIN in .env}
+    TRUST_PROXY: "1"
+    OWNER_EMAIL: ${OWNER_EMAIL:?set OWNER_EMAIL in .env}
+    BUILD_ISOLATION: docker
+    REDIS_URL: redis://redis:6379
+    # Must be the same path on the host and in the containers: the worker asks the host's Docker to mount it.
+    STORAGE_DIR: ${DATA_DIR:-/srv/java2apk}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GRADLE_NETWORK: ${GRADLE_NETWORK:-none}
+
+services:
+  frontend:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
+    depends_on: [backend]
+    networks: [edge]
+
+  backend:
+    <<: *app
+    volumes: ["${DATA_DIR:-/srv/java2apk}:${DATA_DIR:-/srv/java2apk}"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz',{headers:{'x-forwarded-proto':'https'}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+    depends_on: [redis]
+    networks: [edge, internal]
+
+  worker:
+    <<: *app
+    command: ["node", "worker/build-worker.js"]
+    environment:
+      <<: *env
+      KEYSTORE_PASSWORD: ${KEYSTORE_PASSWORD:?set KEYSTORE_PASSWORD in .env}
+      BUILDER_IMAGE: java2apk-builder
+      GRADLE_BUILDER_IMAGE: java2apk-gradle-builder
+    # Access to the Docker socket is equivalent to root on this host. Only the worker gets it.
+    group_add: ["${DOCKER_GID:?set DOCKER_GID in .env}"]
+    volumes:
+      - ${DATA_DIR:-/srv/java2apk}:${DATA_DIR:-/srv/java2apk}
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on: [redis]
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis_data:/data"]
+    networks: [internal]
+
+networks:
+  edge: {}
+  internal: {}
+volumes:
+  caddy_data: {}
+  redis_data: {}

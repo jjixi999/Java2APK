@@ -1,0 +1,143 @@
+package %PKG%;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+
+/** Shows the Java program with CheerpJ. A tiny server on this phone hands it the program files. */
+public class J2aMainActivity extends Activity {
+    private ServerSocket server;
+    private WebView web;
+
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        requestWindowFeature(1); // no title bar
+        getWindow().addFlags(0x400 | 0x80); // full screen, stay awake
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setUseWideViewPort(true);
+        web.getSettings().setLoadWithOverviewMode(true);
+        web.getSettings().setSupportZoom(true);
+        web.getSettings().setBuiltInZoomControls(true);
+        web.getSettings().setDisplayZoomControls(false);
+        web.setWebViewClient(new WebViewClient());
+        setContentView(web);
+        try {
+            // the same port each time, so the program's saved files are found again
+            try {
+                server = new ServerSocket(%PORT%, 20, InetAddress.getByName("127.0.0.1"));
+            } catch (IOException busy) {
+                server = new ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"));
+            }
+            serve();
+            web.loadUrl("http://127.0.0.1:" + server.getLocalPort() + "/index.html");
+        } catch (IOException e) {
+            web.loadData("Could not start the app.", "text/plain", "utf-8");
+        }
+    }
+
+    private void serve() {
+        new Thread(new Runnable() {
+            public void run() {
+                while (!server.isClosed()) {
+                    try {
+                        final Socket client = server.accept();
+                        new Thread(new Runnable() {
+                            public void run() { answer(client); }
+                        }).start();
+                    } catch (IOException e) {
+                        // closed
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private void answer(Socket client) {
+        try (Socket s = client) {
+            s.setSoTimeout(30000);
+            BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), "ISO-8859-1"));
+            String first = in.readLine();
+            if (first == null) return;
+            String[] request = first.split(" ");
+            if (request.length < 2) return;
+            String range = null;
+            boolean ours = false;
+            for (String line; (line = in.readLine()) != null && line.length() > 0; ) {
+                String low = line.toLowerCase(java.util.Locale.ROOT);
+                if (low.startsWith("range:")) range = low.substring(6).trim();
+                if (low.startsWith("host:")) ours = low.substring(5).trim().equals("127.0.0.1:" + server.getLocalPort());
+            }
+            String path = request[1].split("\\?")[0];
+            byte[] body = null;
+            if (ours && path.matches("/[A-Za-z0-9_-]+\\.(html|jar)")) {
+                try (InputStream file = getAssets().open("www" + path)) {
+                    ByteArrayOutputStream all = new ByteArrayOutputStream();
+                    byte[] buffer = new byte[65536];
+                    for (int n; (n = file.read(buffer)) > 0; ) all.write(buffer, 0, n);
+                    body = all.toByteArray();
+                } catch (IOException missing) {
+                    // answered with 404 below
+                }
+            }
+            OutputStream out = s.getOutputStream();
+            if (body == null) {
+                out.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("US-ASCII"));
+                return;
+            }
+            int from = 0, to = body.length - 1;
+            String status = "200 OK", extra = "";
+            if (range != null && range.matches("bytes=\\d{0,9}-\\d{0,9}") && range.length() > 7) {
+                String[] ends = range.substring(6).split("-", -1);
+                if (ends[0].length() == 0) {
+                    from = Math.max(0, body.length - Integer.parseInt(ends[1]));
+                } else {
+                    from = Integer.parseInt(ends[0]);
+                    if (ends[1].length() > 0) to = Math.min(to, Integer.parseInt(ends[1]));
+                }
+                if (from > to) {
+                    out.write(("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + body.length
+                            + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+                    return;
+                }
+                status = "206 Partial Content";
+                extra = "Content-Range: bytes " + from + "-" + to + "/" + body.length + "\r\n";
+            }
+            String type = path.endsWith(".html") ? "text/html; charset=utf-8" : "application/java-archive";
+            out.write(("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nAccept-Ranges: bytes\r\n" + extra
+                    + "Content-Length: " + (to - from + 1) + "\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
+            if (!request[0].equals("HEAD")) out.write(body, from, to - from + 1);
+            out.flush();
+        } catch (IOException e) {
+            // only this request is lost
+        }
+    }
+
+    public void onBackPressed() {
+        new android.app.AlertDialog.Builder(this).setMessage("Close the app?").setNegativeButton("No", null)
+                .setPositiveButton("Yes", new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int which) { finish(); }
+                }).show();
+    }
+
+    protected void onDestroy() {
+        try {
+            if (server != null) server.close();
+        } catch (IOException ignored) {
+            // closing anyway
+        }
+        web.destroy();
+        super.onDestroy();
+    }
+}

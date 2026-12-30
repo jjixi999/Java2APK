@@ -1,0 +1,5 @@
+# Front door: HTTPS (certificate obtained automatically) and proxy to the backend.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy backend:3000
+}

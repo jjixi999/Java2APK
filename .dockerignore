@@ -1,0 +1,7 @@
+node_modules
+storage
+android-app
+tests
+.env
+*.p12
+*.jks

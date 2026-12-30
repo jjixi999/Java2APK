@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation · Java2APK</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="/"><img src="/assets/logo.svg" alt="">Java2APK</a><span class="grow"></span><a href="/features.html">Features</a><a href="/how-it-works.html">How it works</a><a href="/docs.html" class="on">Documentation</a><a href="/faq.html">FAQ</a><a class="btn" href="/login.html">Log in</a></nav>
+<main class="page"><h1>Documentation</h1><div class="card"><h2>What to upload</h2><ul><li><b>Java:</b> a ZIP of .java files, or one file named after its class. An Activity is launched directly; a console program gets a text screen.</li><li><b>Web:</b> index.html at the top level or in www/.</li><li><b>Gradle:</b> a normal Android Studio project with settings.gradle. Available only when the owner has enabled it.</li></ul></div><div class="card"><h2>Java bridge for web apps</h2><p>Add a Java class with <code>@JavascriptInterface</code> methods and a <code>java2apk.json</code> file containing <code>{"bridgeClass":"demo.Bridge"}</code>. Call it from JavaScript as <code>Android.method()</code>.</p></div><div class="card"><h2>Limits</h2><ul><li>Swing and AWT desktop programs cannot run on Android.</li><li>Flutter is not supported.</li><li>APKs are for installing directly. Publishing on Google Play needs an app bundle and your own signing setup.</li></ul></div></main>
+</body>
+</html>

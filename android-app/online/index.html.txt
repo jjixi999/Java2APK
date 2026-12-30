@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta id="view" name="viewport" content="width=1280">
+<style>html,body{margin:0;background:#000;color:#fff;font:26px sans-serif}#screen{width:100vw;height:100vh}
+#note{position:fixed;left:0;right:0;bottom:30%;text-align:center;pointer-events:none}button{font-size:26px;padding:10px 30px;pointer-events:auto}</style>
+</head><body><div id="screen"></div><div id="note">Loading… keep your data or Wi-Fi on. The first start takes longer.</div>
+<script>
+// Works upright and sideways: the page is at least 1280 wide and 800 high (desktop size), then shrunk to fit.
+function fit() {
+  const w = window.screen.width, h = window.screen.height;
+  document.getElementById('view').content = 'width=' + Math.ceil(Math.max(1280, 800 * w / h));
+}
+fit();
+window.addEventListener('orientationchange', () => setTimeout(fit, 300));
+window.screen.orientation && window.screen.orientation.addEventListener('change', () => setTimeout(fit, 300));
+function fail(text) {
+  document.getElementById('note').innerHTML = '<p></p><button onclick="location.reload()">Try again</button>';
+  document.querySelector('#note p').textContent = text;
+}
+async function start() {
+  try {
+    await cheerpjInit({ version: 17 });
+    cheerpjCreateDisplay(-1, -1, document.getElementById('screen'));
+    document.getElementById('note').textContent = '';
+    const code = await cheerpjRunMain('J2aLauncher', '%CLASSPATH%');
+    if (code !== 0) fail('The Java program stopped with an error (code ' + code + ').');
+  } catch (e) { fail('Could not run the program: ' + e); }
+}
+</script>
+<script src="https://cjrtnc.leaningtech.com/5.1/loader.js" onload="start()" onerror="fail('Turn on mobile data or Wi-Fi, then tap Try again.')"></script>
+</body></html>
