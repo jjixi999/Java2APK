@@ -37,19 +37,20 @@ node "$root/android-app/templates.js" "$classes"
 classpath="$classes:$root/android-app/libs/ecj-3.26.jar:$apksig:$dx:$asm:$asm_tree"
 mapfile -t sources < <(find "$root/android-app/engine/app/java2apk/engine" "$script_dir/src" -name '*.java' -type f | sort)
 javac -encoding UTF-8 -cp "$classpath" -d "$classes" "${sources[@]}"
-jar --create --file "$stage/java2apk-desktop.jar" --main-class app.java2apk.desktop.DesktopApp -C "$classes" .
 cp "$root/android-app/libs/ecj-3.26.jar" "$apksig" "$dx" "$asm" "$asm_tree" "$stage/"
 cp "$android_jar" "$stage/android.jar"
 cp "$root/THIRD_PARTY_NOTICES.md" "$stage/"
 
-separator=':'
-if [[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* || "$(uname -s)" == CYGWIN* ]]; then
-  separator=';'
-fi
-app_classpath="java2apk-desktop.jar${separator}ecj-3.26.jar${separator}$(basename "$apksig")${separator}$(basename "$dx")${separator}$(basename "$asm")${separator}$(basename "$asm_tree")"
+cat > "$stage/MANIFEST.MF" <<EOF
+Manifest-Version: 1.0
+Class-Path: ecj-3.26.jar $(basename "$apksig") $(basename "$dx") $(basename "$asm") $(basename "$asm_tree")
+
+EOF
+jar --create --file "$stage/java2apk-desktop.jar" --main-class app.java2apk.desktop.DesktopApp \
+  --manifest "$stage/MANIFEST.MF" -C "$classes" .
 jpackage --type app-image --name Java2APK --app-version 6.1 --input "$stage" \
   --main-jar java2apk-desktop.jar --main-class app.java2apk.desktop.DesktopApp \
-  --class-path "$app_classpath" --dest "$out" --vendor "Java2APK"
+  --dest "$out" --vendor "Java2APK"
 if [[ "$(uname -s)" != MINGW* && "$(uname -s)" != MSYS* && "$(uname -s)" != CYGWIN* ]]; then
   tar -C "$out" -czf "$out/Java2APK-v6.1-linux-x64.tar.gz" Java2APK
 fi

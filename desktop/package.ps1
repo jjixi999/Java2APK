@@ -41,13 +41,19 @@ $sources = @($engine) + @($desktop)
 $classpath = (@($classes, $ecj, $apksig, $dx, $asm, $asmTree) -join [IO.Path]::PathSeparator)
 javac -encoding UTF-8 -cp $classpath -d $classes $sources
 if ($LASTEXITCODE -ne 0) { throw "Desktop app compilation failed." }
-jar --create --file (Join-Path $stage "java2apk-desktop.jar") --main-class app.java2apk.desktop.DesktopApp -C $classes .
+$manifest = @(
+    "Manifest-Version: 1.0",
+    "Class-Path: ecj-3.26.jar $([IO.Path]::GetFileName($apksig)) $([IO.Path]::GetFileName($dx)) $([IO.Path]::GetFileName($asm)) $([IO.Path]::GetFileName($asmTree))",
+    ""
+) -join "`r`n"
+[IO.File]::WriteAllText((Join-Path $stage "MANIFEST.MF"), $manifest, [Text.Encoding]::ASCII)
+jar --create --file (Join-Path $stage "java2apk-desktop.jar") --main-class app.java2apk.desktop.DesktopApp `
+    --manifest (Join-Path $stage "MANIFEST.MF") -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "Could not package desktop classes." }
 Copy-Item $ecj, $apksig, $dx, $asm, $asmTree, $androidJar, (Join-Path $root "THIRD_PARTY_NOTICES.md") -Destination $stage
 
-$appClasspath = "java2apk-desktop.jar;ecj-3.26.jar;$([IO.Path]::GetFileName($apksig));$([IO.Path]::GetFileName($dx));$([IO.Path]::GetFileName($asm));$([IO.Path]::GetFileName($asmTree))"
 jpackage --type app-image --name Java2APK --app-version 6.1 --input $stage `
     --main-jar java2apk-desktop.jar --main-class app.java2apk.desktop.DesktopApp `
-    --class-path $appClasspath --dest $out --vendor Java2APK
+    --dest $out --vendor Java2APK
 if ($LASTEXITCODE -ne 0) { throw "Could not create the Windows application image." }
 Compress-Archive -Path (Join-Path $out "Java2APK") -DestinationPath (Join-Path $out "Java2APK-v6.1-windows-x64.zip") -Force
