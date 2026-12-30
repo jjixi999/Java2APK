@@ -4,11 +4,28 @@ on:
   push:
     tags:
       - v6.1
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  dx-library:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install Debian Android dx library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dalvik-exchange
+          mkdir -p dx
+          cp /usr/share/java/com.android.dx-10.0.0.jar dx/dx.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-dx
+          path: dx/dx.jar
+          if-no-files-found: error
+          retention-days: 7
+
   desktop-linux:
     runs-on: ubuntu-24.04
     steps:
@@ -25,12 +42,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y android-sdk-platform-23
           echo "JAVA2APK_ANDROID_JAR=/usr/lib/android-sdk/platforms/android-23/android.jar" >> "$GITHUB_ENV"
-      - name: Download pinned desktop libraries
+      - name: Install desktop build libraries
         shell: bash
         run: |
           mkdir -p desktop/lib
+          sudo apt-get install -y dalvik-exchange
+          cp /usr/share/java/com.android.dx-10.0.0.jar desktop/lib/dx.jar
           curl --fail --location --silent --show-error https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.6.1/apksig-8.6.1.jar -o desktop/lib/apksig.jar
-          curl --fail --location --silent --show-error https://repo.maven.apache.org/maven2/com/google/android/tools/dx/1.7/dx-1.7.jar -o desktop/lib/dx.jar
           curl --fail --location --silent --show-error https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar -o desktop/lib/asm.jar
           curl --fail --location --silent --show-error https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.7.1/asm-tree-9.7.1.jar -o desktop/lib/asm-tree.jar
           echo "JAVA2APK_LIB_DIR=$GITHUB_WORKSPACE/desktop/lib" >> "$GITHUB_ENV"
@@ -48,6 +66,7 @@ jobs:
           retention-days: 7
 
   desktop-windows:
+    needs: dx-library
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -59,20 +78,24 @@ jobs:
         with:
           node-version: '22'
       - uses: android-actions/setup-android@v3
-      - name: Install Android SDK platform
-        shell: pwsh
-        run: sdkmanager "platforms;android-23"
+        with:
+          packages: platform-tools platforms;android-23
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-dx
+          path: desktop/lib
       - name: Download pinned desktop libraries
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force desktop/lib | Out-Null
           Invoke-WebRequest https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.6.1/apksig-8.6.1.jar -OutFile desktop/lib/apksig.jar
-          Invoke-WebRequest https://repo.maven.apache.org/maven2/com/google/android/tools/dx/1.7/dx-1.7.jar -OutFile desktop/lib/dx.jar
           Invoke-WebRequest https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar -OutFile desktop/lib/asm.jar
           Invoke-WebRequest https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.7.1/asm-tree-9.7.1.jar -OutFile desktop/lib/asm-tree.jar
       - name: Package Windows desktop app
         shell: pwsh
-        run: ./desktop/package.ps1 "$env:GITHUB_WORKSPACE/dist"
+        run: |
+          $env:JAVA2APK_ANDROID_JAR = Join-Path $env:ANDROID_HOME "platforms/android-23/android.jar"
+          ./desktop/package.ps1 "$env:GITHUB_WORKSPACE/dist"
       - uses: actions/upload-artifact@v4
         with:
           name: java2apk-windows
@@ -99,13 +122,12 @@ jobs:
         run: |
           mkdir -p desktop/lib
           curl --fail --location --silent --show-error https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.6.1/apksig-8.6.1.jar -o desktop/lib/apksig.jar
-          curl --fail --location --silent --show-error https://repo.maven.apache.org/maven2/com/google/android/tools/dx/1.7/dx-1.7.jar -o desktop/lib/dx.jar
           curl --fail --location --silent --show-error https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.7.1/asm-9.7.1.jar -o desktop/lib/asm.jar
           curl --fail --location --silent --show-error https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.7.1/asm-tree-9.7.1.jar -o desktop/lib/asm-tree.jar
           curl --fail --location --silent --show-error https://repo.maven.apache.org/maven2/org/tukaani/xz/1.10/xz-1.10.jar -o desktop/lib/xz.jar
           echo "JAVA2APK_ANDROID_JAR=/usr/lib/android-sdk/platforms/android-23/android.jar" >> "$GITHUB_ENV"
           echo "JAVA2APK_APKSIG_JAR=$GITHUB_WORKSPACE/desktop/lib/apksig.jar" >> "$GITHUB_ENV"
-          echo "JAVA2APK_DX_JAR=$GITHUB_WORKSPACE/desktop/lib/dx.jar" >> "$GITHUB_ENV"
+          echo "JAVA2APK_DX_JAR=/usr/share/java/com.android.dx-10.0.0.jar" >> "$GITHUB_ENV"
           echo "JAVA2APK_ASM_JAR=$GITHUB_WORKSPACE/desktop/lib/asm.jar" >> "$GITHUB_ENV"
           echo "JAVA2APK_ASM_TREE_JAR=$GITHUB_WORKSPACE/desktop/lib/asm-tree.jar" >> "$GITHUB_ENV"
           echo "JAVA2APK_XZ_JAR=$GITHUB_WORKSPACE/desktop/lib/xz.jar" >> "$GITHUB_ENV"
