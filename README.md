@@ -6,6 +6,8 @@ Turn a `.java` file, a Java project ZIP or a web project into an Android APK, **
 
 Created by Claude. Designed by ChatGPT. Owner and credited author: **Shan Yamiguchi**.
 
+<img src="docs/images/phone.jpg" alt="Java2APK on a phone" width="320">
+
 ## Download
 
 **[Download Java2APK for Android](https://github.com/jjixi999/Java2APK/releases/download/v6.0/Java2APK-v6.0.apk)** (Android 8.0 or newer)
@@ -86,9 +88,6 @@ lock it temporarily; Google sign-in is not affected.
 
 MySQL (SQLite only), e-mail notifications, app bundles for Google Play, uploading your own release keystore,
 scheduled backups.
-
-The source code of this version is in `Java2APK-source-v6.0.zip` on the
-[release page](https://github.com/jjixi999/Java2APK/releases/tag/v6.0).
 
 ## Phone app source
 
