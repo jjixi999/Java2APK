@@ -6,11 +6,9 @@ Turn a `.java` file, a Java project ZIP or a web project into an Android APK, **
 
 Created by Claude. Designed by ChatGPT. Owner and credited author: **Shan Yamiguchi**.
 
-<img src="docs/images/phone.jpg" alt="Java2APK on a phone" width="320">
-
 ## Download
 
-**[Download Java2APK for Android](https://github.com/jjixi999/Java2APK/releases/download/v4.2/Java2APK-v4.2.apk)** (Android 8.0 or newer)
+**[Download Java2APK for Android](https://github.com/jjixi999/Java2APK/releases/download/v6.0/Java2APK-v6.0.apk)** (Android 8.0 or newer)
 
 1. Open the downloaded APK and allow your browser to install apps.
 2. Tap **Start my phone server**.
@@ -18,7 +16,7 @@ Created by Claude. Designed by ChatGPT. Owner and credited author: **Shan Yamigu
 
 | | |
 |---|---|
-| Offline build | Android Java code and web projects. The finished app works without internet. |
+| Offline build | Android Java code, web projects and Swing / JFrame programs (Swing needs a 64-bit ARM phone). The finished app works without internet. |
 | Online build | Swing / JFrame programs, run by [CheerpJ](https://cheerpj.com) (a third-party product with [its own licence](https://cheerpj.com/docs/licensing)). The finished app needs internet. |
 
 Not supported on the phone: Gradle projects, `res/` folders and external JAR/AAR libraries.
@@ -89,10 +87,13 @@ lock it temporarily; Google sign-in is not affected.
 MySQL (SQLite only), e-mail notifications, app bundles for Google Play, uploading your own release keystore,
 scheduled backups.
 
+The source code of this version is in `Java2APK-source-v6.0.zip` on the
+[release page](https://github.com/jjixi999/Java2APK/releases/tag/v6.0).
+
 ## Phone app source
 
 `android-app/` holds the phone app. First download `ecj-3.26.jar` from the
-[v4.2 release](https://github.com/jjixi999/Java2APK/releases/tag/v4.2) into `android-app/libs/`. Build it on Ubuntu with
+[v6.0 release](https://github.com/jjixi999/Java2APK/releases/tag/v6.0) into `android-app/libs/`. Build it on Ubuntu with
 `KEYSTORE=your.p12 KEYSTORE_PASSWORD=... bash android-app/build.sh` (packages are listed at the top of the
 script; also run `npm ci` first). Tests: `ICON=$PWD/android-app/res/drawable/icon.png bash android-app/test/run.sh`.
 
