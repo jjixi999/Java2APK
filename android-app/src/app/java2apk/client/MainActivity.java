@@ -242,7 +242,9 @@ public class MainActivity extends Activity {
                 picker = callback;
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
+                // the icon box asks for pictures only; the project box takes any file
+                String[] types = params.getAcceptTypes();
+                intent.setType(types.length > 0 && types[0].startsWith("image/") ? "image/*" : "*/*");
                 startActivityForResult(intent, PICK);
                 return true;
             }
