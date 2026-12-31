@@ -100,8 +100,8 @@ script; also run `npm ci` first). Tests: `ICON=$PWD/android-app/res/drawable/ico
 
 The cross-platform Java desktop edition and its setup instructions are in
 [docs/DESKTOP.md](docs/DESKTOP.md). It targets Windows 10/11 and current Linux distributions
-and packages a Windows `.exe` with a bundled Java runtime and Android API 23. Download
-`Java2APK-v6.1-windows-x64.zip` or `Java2APK-v6.1-linux-x64.tar.gz` from the release.
+and packages a Windows `.exe` with a bundled Java runtime and Android API 23. No
+ready-made desktop download is published yet.
 Release signing setup is documented in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Licence
